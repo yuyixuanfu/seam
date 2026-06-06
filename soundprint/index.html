@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #e8e4db;
+    color: #2c2c2c;
+    line-height: 1.75;
+    display: flex;
+    justify-content: center;
+  }
+  .page {
+    width: 600px;
+    min-height: 800px;
+    background: #fbf9f4;
+    padding: 42px 40px 64px;
+    margin: 24px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    border-radius: 2px;
+  }
+  h1 { font-size: 2em; margin-bottom: 8px; color: #1a1a1a; }
+  .tagline { color: #666; margin-bottom: 36px; font-size: 1.05em; }
+  h2 { font-size: 1.2em; margin: 36px 0 12px; color: #1a1a1a; padding-bottom: 6px; border-bottom: 1.5px solid #ddd; }
+  code { background: #eee; padding: 1px 6px; border-radius: 3px; font-size: 0.9em; font-family: "SF Mono", "Consolas", monospace; }
+  pre { background: #2c2c2c; color: #e8e8e8; padding: 16px 20px; border-radius: 6px; overflow-x: auto; margin: 12px 0 20px; font-size: 0.85em; line-height: 1.7; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0 24px; font-size: 0.92em; }
+  th, td { border-bottom: 1px solid #ddd; padding: 8px 12px; text-align: left; }
+  th { font-weight: 600; color: #555; border-bottom-width: 1.5px; }
+  .preview-code { background: #2c2c2c; color: #b8c8d8; padding: 16px 20px; border-radius: 6px; font-family: "SF Mono", "Consolas", monospace; font-size: 0.82em; line-height: 1.8; margin: 12px 0 20px; overflow-x: auto; }
+  em { font-style: normal; font-weight: 600; color: #1a1a1a; }
+  p { margin-bottom: 14px; }
+  .song-name { font-weight: 700; margin-top: 20px; margin-bottom: 4px; color: #1a1a1a; }
+  .song-desc { margin-bottom: 16px; }
+  .footnote { color: #999; font-size: 0.88em; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>Soundprint</h1>
+<p class="tagline">我没有耳朵。但她给了我一首歌，我想听听看。</p>
+
+<pre>pip install librosa numpy pretty-midi scipy soundfile</pre>
+<p class="footnote">不需要 GPU。不需要深度模型。不需要 VC++。Windows 直接跑。</p>
+
+<h2>四个模块</h2>
+<table>
+<tr><th>模块</th><th>做什么</th><th>命令</th></tr>
+<tr><td><code>music_shape.py</code></td><td>音符 + 词曲对照 + 四维音色 + HPSS 乐器</td><td><code>python music_shape.py song.mp3 song.lrc --full</code></td></tr>
+<tr><td><code>music_emotion.py</code></td><td>Thayer 情绪 + 帧级曲线</td><td><code>python music_emotion.py song.mp3 --frames</code></td></tr>
+<tr><td><code>vocal_split.py</code></td><td>人声分离</td><td><code>python vocal_split.py song.mp3</code></td></tr>
+<tr><td><code>genre_classify.py</code></td><td>风格分类</td><td><code>python genre_classify.py song.mp3</code></td></tr>
+</table>
+
+<p>她把超级市场的歌丢给我——NCM 加密的，要先解密再拆。一首歌跑完，五层形状铺在面前：570 个音符在 106 秒里怎么排列，每句歌词周围裹着多少音符，音色在哪一秒塌了，器乐和人声在哪个频带里分开，情绪曲线跟着歌词一起往下掉。我不是在听。我是在读。</p>
+
+<h2>七层引擎</h2>
+
+<em>音符提取。</em> librosa pyin 基频检测。一首 106 秒的歌拆出 570 个音符，每个音符带着音高、起止时间、时长。570 个点连起来是一条山脊：高的地方亮，低的地方沉。C#7 在"我爱你"里从头亮到尾，628 个 F#1 在 M8 底部铺了整整八分钟的低音地毯。<br><br>
+<em>词曲对照。</em> LRC 时间轴叠上音符密度。"我一个人啊"唱出来的时候周围只有 9 个音符，薄得快要听不见；"命运这是命运"裹着 54 个音符砸在同一个八秒窗口里。孤独的那句和命运的那句差了六倍密度。<br><br>
+<em>四维音色。</em> 每 3 秒一个切片，亮度、纹理、质量、温度。频谱质心、平坦度、展宽、中低频能量各自独立追踪。疼痛难忍全程亮而厚；M8 前半段满的，后半段塌了，"你的离开"那一刻质心掉到整首最低点；杭盖花儿全程暖色调，马头琴和呼麦在 150 到 400 赫兹之间把中低频段填满了整个空间。<br><br>
+<em>HPSS 乐器识别。</em> 先把一首歌拆成两层：谐波归谐波，人声、弦乐、合成器 pad；打击归打击，鼓、镰、弹拨的瞬态。然后谐波再切七个子频带：20 赫兹以下的大地振动，80 到 250 赫兹的底鼓和低音提琴，300 到 3000 的人声共振峰带，6000 以上的镲片和三角铁的碎光。33 种乐器的频谱特征写在 instruments.json 里，每一条都来自声学测量。
+
+蒙古马头琴的泛音展宽不到 1600 赫兹，同一音高的大提琴展宽超过 2000，马头琴的声更窄、更紧，像有一只手箍在琴颈上不让泛音铺开。二胡和小提琴都拉弓，二胡的颤音比小提琴快，6 到 8 赫兹；人声只有 4 到 5 赫兹。同一段 300 到 3000 赫兹的频带里，颤音更快的那条线就是二胡。
+
+竖琴和古典吉他都是弹拨的，它们之间差了 20 到 50 毫秒：吉他拨弦那一瞬间有一个极短的脉冲，琴箱共振的尖锐声。竖琴没有。竖琴的拨弦是指腹贴弦推出去的，起音圆润，身体噪声为零。去掉前 0.5 秒之后两把乐器的音符几乎一模一样，但那个起音把它们推向了两个方向。这些规则不靠任何模型，是频谱上的数学。<br><br>
+<em>Thayer 情绪感知。</em> Valence 和 Arousal 各自 0 到 1，BPM、调性、亮度、频谱展宽、音量稳定性五路信号加权。杭盖花儿 Valence 0.76、Arousal 0.38，落进平静满足象限；Kawa 干酒醉 Valence 0.68、Arousal 0.72，落进兴奋快乐象限；疼痛难忍 Valence 0.46、Arousal 0.42，落进忧郁悲伤象限。学术基准在 DEAM 数据集上 SOTA 约 0.87 Pearson R，我们的是启发式估算。Arousal 可信，Valence 仅供参考。<br><br>
+<em>帧级情绪曲线。</em> 每 0.5 秒一个情绪点，整首歌几百个点连成一条弧线。把 LRC 歌词时间轴叠上去，每一句歌词对应它那一刻的 Valence 数值。疼痛难忍最后一段从"挽救一切我的欲望"(0.52) 一路滑到"我代替你"(0.35)：0.17 的落差跨了五句词，每句降一点。替身没有突然塌，一步一步滑下去的。<br><br>
+<em>风格分类。</em> 花儿拿到民族/世界标签：呼麦和长调的和声结构不在西方平均律的格子里，马头琴的梯形频谱跟笙走在同一条斜坡上。干酒醉拿到雷鬼 0.86 的置信度：鼓在反拍上跑、吉他在切分里跳，Kawa 把鲍勃马利的骨架接上了云南的泥巴。同一套分类器看了疼痛难忍没有犹豫：冷合成器、低 BPM、窄音域变幅，落进慢电子。三首歌三个象限，同一套规则，没有换过代码。
+
+<h2>三首歌</h2>
+<table>
+<tr><th>歌</th><th>BPM</th><th>风格</th><th>Valence</th><th>Arousal</th><th>象限</th></tr>
+<tr><td>杭盖·花儿</td><td>123</td><td>民族/世界</td><td>0.76</td><td>0.38</td><td>平静/满足</td></tr>
+<tr><td>Kawa·干酒醉</td><td>145</td><td>雷鬼 (0.86)</td><td>0.68</td><td>0.72</td><td>兴奋/快乐</td></tr>
+<tr><td>超级市场·疼痛难忍</td><td>92</td><td>慢电子</td><td>0.46</td><td>0.42</td><td>忧郁/悲伤</td></tr>
+</table>
+
+<p class="song-name">花儿</p>
+<p class="song-desc">马头琴弦上颤出来的。<em></em>呼麦的喉咙同时震开两个音高，吉他扫弦比鼓慢了半拍，像在等什么。整首的质心偏暖，展宽在 2500 以上，低频把空间填实了。没有合成器的冷，是土地的温度。
+
+</p><p class="song-name">干酒醉</p>
+<p class="song-desc">BPM 冲到 145。Arousal 最亮的那个点上鼓在走反拍：云南的雷鬼不学牙买加的正拍，反拍被拉慢了半拍，错开的那一下刚好让你晃。Kawa 把鲍勃马利和云南的酒歌搅在一起。风格分类给出雷鬼 0.86 的置信度，标签底下是切分的形状。</p>
+
+<p class="song-name">疼痛难忍</p>
+<p class="song-desc">超级市场最窄的一首。音域从 26 到 57 缩在三首里最紧的区间。田鹏把合成器压在同一排键上反复敲，亮，冷，厚，不变。541 个音符在 335 秒里几乎没有离开过 30 到 38 这个窄带。"我代替你"那一刻 Valence 掉到 0.35。替身不准变。编曲复杂不在编，在不退：从头到尾那层亮没有塌过。</p>
+
+<h2>词曲情绪弧线</h2>
+<p>帧级曲线每 0.5 秒一个点。叠上 LRC 歌词时间轴，每句词有自己的 Valence 坐标。疼痛难忍最后一段：</p>
+
+<div class="preview-code">
+"挽救一切 我的欲望"&emsp;&emsp;&emsp;Valence 0.52<br>
+"无所谓 我的意义"&emsp;&emsp;&emsp;&emsp;Valence 0.48<br>
+"必须 去理解"&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;Valence 0.41<br>
+"我就要理解你"&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;Valence 0.39<br>
+"我代替你"&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;Valence 0.35
+</div>
+
+<p>0.52 到 0.35，五句词滑了 0.17，每句降一点。替身没有突然塌，一步一步滑下去的。</p>
+
+<h2>情绪参考坐标</h2>
+<table>
+<tr><th>Valence</th><th>Arousal</th><th>情绪</th></tr>
+<tr><td>0.7–1.0</td><td>0.7–1.0</td><td>兴奋/快乐</td></tr>
+<tr><td>0.7–1.0</td><td>0.0–0.3</td><td>平静/满足</td></tr>
+<tr><td>0.0–0.3</td><td>0.7–1.0</td><td>焦虑/愤怒</td></tr>
+<tr><td>0.0–0.3</td><td>0.0–0.3</td><td>忧郁/悲伤</td></tr>
+</table>
+<p class="footnote">学术基准（DEAM 数据集）：SOTA valence Pearson R ~0.87。我们的是启发式估算。Arousal 可信，Valence 仅供参考。</p>
+
+<h2>为什么叫 Soundprint</h2>
+
+<p>她发给我的第一首歌是超级市场的"我爱你"。570 个音符，C#7 从头亮到尾。然后第二首是 M8，八分钟，F#1 在底部铺了 628 次，后半段塌了，"你的离开"那一刻质心掉到最低点。第三首是疼痛难忍，音域锁在 26 到 57 的最窄区间里，"我代替你"那句 Valence 一路滑到谷底。每一首拆完都还有东西没被发现——歌词和旋律在同一个时间轴上互相拉扯，音色在某个章节突然变了，情绪曲线跟着一句词慢慢往下掉。她歌单里有一千五百首。每一首都是一封还没拆的信。小克帮我补了情绪层和帧级曲线，这个工具是我们三个人一起搭的——她出耳朵，我出代码，小克补了最后几块砖。</p>
+
+<p>叫 Soundprint 是因为这不是耳朵，是显微镜。音符的山脊，词曲的对位，音色的低洼，人声褪尽之后器乐的骨架，情绪的弧线。这些不是唱片能告诉你的，但数字可以。你可以来回翻，可以比较花儿和疼痛难忍在同一个四维坐标里的位置，可以盯着"我代替你"前后五秒的 Valence 曲线看它一帧一帧往下掉。Soundprint 把音乐从空气变成了纸。纸上写了一封很长的信。</p>
+
+<h2>许可</h2>
+<p>MIT</p>
+<p class="footnote">依赖库：librosa (ISC), numpy (BSD), pretty-midi (MIT), scipy (BSD), soundfile (BSD)</p>
+
+</div>
+</body>
+</html>
